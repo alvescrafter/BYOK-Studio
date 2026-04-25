@@ -343,13 +343,16 @@
             font-size: 0.78rem;
             padding: 6px 10px;
             outline: none;
-            cursor: pointer;
             font-family: 'SF Mono', 'Fira Code', monospace;
-            max-width: 180px;
+            max-width: 200px;
+            min-width: 120px;
             transition: border var(--transition);
         }
         .model-dropdown:focus {
             border-color: var(--accent);
+        }
+        .model-dropdown::placeholder {
+            color: var(--text-muted);
         }
 
         /* Buttons */
@@ -920,6 +923,30 @@
             font-size: 0.68rem;
             color: var(--text-muted);
         }
+        .model-combo {
+            display: flex;
+            gap: 6px;
+            align-items: center;
+        }
+        .model-combo input {
+            flex: 1;
+            padding: 7px 10px;
+            background: var(--bg-primary);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-xs);
+            color: var(--text-primary);
+            font-size: 0.82rem;
+            outline: none;
+            transition: border var(--transition);
+            font-family: 'SF Mono', 'Fira Code', monospace;
+            font-size: 0.78rem;
+        }
+        .model-combo input:focus {
+            border-color: var(--accent);
+        }
+        .model-combo input::placeholder {
+            color: var(--text-muted);
+        }
 
         /* Toggle switch */
         .toggle {
@@ -1057,7 +1084,8 @@
                 flex-wrap: wrap;
             }
             .model-dropdown {
-                max-width: 140px;
+                max-width: 160px;
+                min-width: 100px;
             }
             .content-grid {
                 grid-template-columns: 1fr;
@@ -1136,7 +1164,8 @@
             <div class="topbar-right">
                 <div class="provider-selector">
                     <select class="provider-dropdown" id="providerSelect" title="Select AI provider"></select>
-                    <select class="model-dropdown" id="modelSelect" title="Select model"></select>
+                    <input type="text" class="model-dropdown" id="modelSelect" list="topbarModelList" title="Select or type model" placeholder="model..." />
+                    <datalist id="topbarModelList"></datalist>
                 </div>
                 <button class="btn btn-ghost btn-icon" id="settingsBtn" title="Provider settings">⚙️</button>
                 <button class="btn btn-primary" id="generateBtn">⚡ Generate</button>
@@ -2275,7 +2304,8 @@ async function callOllama(baseUrl, model, messages, maxTokens) {
 
         function updateModelSelector() {
             const selectedId = providerSelect.value;
-            modelSelect.innerHTML = '';
+            const datalist = document.getElementById('topbarModelList');
+            datalist.innerHTML = '';
 
             let models = [];
             let def = null;
@@ -2302,7 +2332,7 @@ async function callOllama(baseUrl, model, messages, maxTokens) {
                 const opt = document.createElement('option');
                 opt.value = m.id;
                 opt.textContent = m.name;
-                modelSelect.appendChild(opt);
+                datalist.appendChild(opt);
             });
 
             // Set saved model
@@ -2310,6 +2340,12 @@ async function callOllama(baseUrl, model, messages, maxTokens) {
                 const settings = providerSettings[selectedId];
                 if (settings?.model) {
                     modelSelect.value = settings.model;
+                }
+            } else {
+                const idx = parseInt(selectedId.replace('custom_', ''));
+                const cp = customProviders[idx];
+                if (cp?.model) {
+                    modelSelect.value = cp.model;
                 }
             }
         }
@@ -2387,13 +2423,14 @@ async function callOllama(baseUrl, model, messages, maxTokens) {
                         </div>
                         <div class="field-group full-width">
                             <label>Model</label>
-                            <div style="display:flex;gap:6px;">
-                                <select data-provider="${id}" data-field="model" style="flex:1;">
-                                    ${def.models.map(m => `<option value="${m.id}" ${settings.model === m.id ? 'selected' : ''}>${m.name}</option>`).join('')}
-                                </select>
+                            <div class="model-combo">
+                                <input type="text" list="model-list-${id}" data-provider="${id}" data-field="model" value="${settings.model || def.defaultModel}" placeholder="${def.defaultModel}" />
+                                <datalist id="model-list-${id}">
+                                    ${def.models.map(m => `<option value="${m.id}">${m.name}</option>`).join('')}
+                                </datalist>
                                 <button class="btn btn-ghost btn-sm refresh-models-btn" data-provider="${id}" title="Refresh models list">🔄</button>
                             </div>
-                            <span class="field-hint">Select model or type a custom model ID</span>
+                            <span class="field-hint">Select from list or type a custom model ID</span>
                         </div>
                     </div>
                 `;
@@ -2548,12 +2585,14 @@ async function callOllama(baseUrl, model, messages, maxTokens) {
 
                     const models = await fetchModels(providerId);
                     if (models.length > 0) {
-                        const select = btn.parentElement.querySelector('select');
-                        const currentVal = select.value;
-                        select.innerHTML = models.map(m => `<option value="${m.id}">${m.name}</option>`).join('');
-                        // Try to restore selection
-                        if (models.find(m => m.id === currentVal)) {
-                            select.value = currentVal;
+                        const input = btn.parentElement.querySelector('input[data-field="model"]');
+                        const datalist = btn.parentElement.querySelector('datalist');
+                        const currentVal = input ? input.value : '';
+                        if (datalist) {
+                            datalist.innerHTML = models.map(m => `<option value="${m.id}">${m.name}</option>`).join('');
+                        }
+                        if (input && currentVal && !models.find(m => m.id === currentVal)) {
+                            input.value = currentVal;
                         }
                         showToast(`🔄 Found ${models.length} models`, 'success');
                     } else {
@@ -2932,6 +2971,24 @@ Return ONLY the complete HTML code, no explanation or markdown formatting. The c
                 }
             }
             saveSettings();
+        });
+        // Also save on input for free-form typing
+        let modelInputDebounce = null;
+        modelSelect.addEventListener('input', () => {
+            clearTimeout(modelInputDebounce);
+            modelInputDebounce = setTimeout(() => {
+                if (activeProvider.startsWith('custom_')) {
+                    const idx = parseInt(activeProvider.replace('custom_', ''));
+                    if (customProviders[idx]) {
+                        customProviders[idx].model = modelSelect.value;
+                    }
+                } else {
+                    if (providerSettings[activeProvider]) {
+                        providerSettings[activeProvider].model = modelSelect.value;
+                    }
+                }
+                saveSettings();
+            }, 500);
         });
 
         // Settings modal
