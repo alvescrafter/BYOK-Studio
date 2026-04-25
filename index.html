@@ -1,0 +1,2656 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>BYOK Studio — Bring Your Own Keys</title>
+    <style>
+        /* ===== CSS Reset & Variables ===== */
+        *,
+        *::before,
+        *::after {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --bg-primary: #0b0e14;
+            --bg-secondary: #11171f;
+            --bg-card: #1a212b;
+            --bg-hover: #232d3a;
+            --bg-sidebar: #0e131c;
+            --border: #1f2937;
+            --text-primary: #e8edf3;
+            --text-secondary: #94a3b8;
+            --text-muted: #64748b;
+            --accent: #6366f1;
+            --accent-hover: #818cf8;
+            --accent-glow: rgba(99, 102, 241, 0.25);
+            --green: #22c55e;
+            --orange: #f59e0b;
+            --red: #ef4444;
+            --radius: 12px;
+            --radius-sm: 8px;
+            --radius-xs: 6px;
+            --shadow: 0 4px 24px rgba(0, 0, 0, 0.4);
+            --transition: 0.2s ease;
+            --font: 'Inter', system-ui, -apple-system, sans-serif;
+        }
+
+        html {
+            font-size: 15px;
+        }
+        body {
+            font-family: var(--font);
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            height: 100vh;
+            overflow: hidden;
+            display: flex;
+        }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: var(--border);
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--text-muted);
+        }
+
+        /* ===== Sidebar ===== */
+        .sidebar {
+            width: 280px;
+            min-width: 280px;
+            background: var(--bg-sidebar);
+            border-right: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            z-index: 10;
+        }
+
+        .sidebar-header {
+            padding: 20px 18px 16px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .sidebar-header .logo {
+            font-size: 26px;
+            line-height: 1;
+        }
+        .sidebar-header h1 {
+            font-size: 1.2rem;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+            background: linear-gradient(135deg, #e8edf3 0%, #818cf8 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .sidebar-header .sub {
+            font-size: 0.7rem;
+            color: var(--text-muted);
+            font-weight: 400;
+            -webkit-text-fill-color: var(--text-muted);
+            display: block;
+            margin-top: -2px;
+        }
+
+        .sidebar-search {
+            padding: 12px 16px;
+            border-bottom: 1px solid var(--border);
+        }
+        .sidebar-search input {
+            width: 100%;
+            padding: 8px 12px;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-xs);
+            color: var(--text-primary);
+            font-size: 0.82rem;
+            outline: none;
+            transition: border var(--transition);
+        }
+        .sidebar-search input:focus {
+            border-color: var(--accent);
+        }
+        .sidebar-search input::placeholder {
+            color: var(--text-muted);
+        }
+
+        .sidebar-categories {
+            flex: 1;
+            overflow-y: auto;
+            padding: 8px 0;
+        }
+
+        .category-group {
+            margin-bottom: 2px;
+        }
+        .category-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 8px 16px 8px 18px;
+            cursor: pointer;
+            font-size: 0.78rem;
+            font-weight: 600;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            transition: color var(--transition);
+            user-select: none;
+        }
+        .category-header:hover {
+            color: var(--text-secondary);
+        }
+        .category-header .arrow {
+            font-size: 0.6rem;
+            transition: transform var(--transition);
+        }
+        .category-header .arrow.open {
+            transform: rotate(90deg);
+        }
+
+        .category-apps {
+            overflow: hidden;
+            max-height: 0;
+            transition: max-height 0.35s ease;
+        }
+        .category-apps.open {
+            max-height: 600px;
+        }
+
+        .app-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 8px 16px 8px 24px;
+            cursor: pointer;
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            transition: background var(--transition), color var(--transition);
+            border-left: 3px solid transparent;
+            border-radius: 0 var(--radius-xs) var(--radius-xs) 0;
+            margin: 1px 8px 1px 0;
+        }
+        .app-item:hover {
+            background: var(--bg-hover);
+            color: var(--text-primary);
+        }
+        .app-item.active {
+            background: rgba(99, 102, 241, 0.12);
+            color: var(--accent-hover);
+            border-left-color: var(--accent);
+        }
+        .app-item .app-icon {
+            font-size: 1.1rem;
+            width: 24px;
+            text-align: center;
+            flex-shrink: 0;
+        }
+        .app-item .app-label {
+            flex: 1;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .app-item .badge-keys {
+            font-size: 0.6rem;
+            background: var(--bg-card);
+            color: var(--text-muted);
+            padding: 2px 6px;
+            border-radius: 4px;
+            flex-shrink: 0;
+        }
+
+        /* ===== Main Area ===== */
+        .main {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            min-width: 0;
+        }
+
+        /* Top Bar */
+        .topbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px 24px;
+            border-bottom: 1px solid var(--border);
+            background: var(--bg-secondary);
+            flex-shrink: 0;
+            gap: 12px;
+        }
+        .topbar-left {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            min-width: 0;
+        }
+        .topbar-left h2 {
+            font-size: 1.05rem;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+        .topbar-left .app-desc {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            max-width: 360px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .topbar-right {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-shrink: 0;
+        }
+
+        /* Provider Selector */
+        .provider-selector {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .provider-dropdown {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-xs);
+            color: var(--text-primary);
+            font-size: 0.8rem;
+            padding: 6px 10px;
+            outline: none;
+            cursor: pointer;
+            font-family: var(--font);
+            min-width: 120px;
+            transition: border var(--transition);
+        }
+        .provider-dropdown:focus {
+            border-color: var(--accent);
+        }
+        .model-dropdown {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-xs);
+            color: var(--text-primary);
+            font-size: 0.78rem;
+            padding: 6px 10px;
+            outline: none;
+            cursor: pointer;
+            font-family: 'SF Mono', 'Fira Code', monospace;
+            max-width: 180px;
+            transition: border var(--transition);
+        }
+        .model-dropdown:focus {
+            border-color: var(--accent);
+        }
+
+        /* Buttons */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 7px 16px;
+            border: none;
+            border-radius: var(--radius-xs);
+            font-size: 0.8rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all var(--transition);
+            font-family: var(--font);
+            background: var(--bg-card);
+            color: var(--text-secondary);
+            border: 1px solid var(--border);
+        }
+        .btn:hover {
+            background: var(--bg-hover);
+            color: var(--text-primary);
+        }
+        .btn-primary {
+            background: var(--accent);
+            color: #fff;
+            border-color: var(--accent);
+        }
+        .btn-primary:hover {
+            background: var(--accent-hover);
+            box-shadow: 0 0 20px var(--accent-glow);
+        }
+        .btn-primary:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+            box-shadow: none;
+        }
+        .btn-ghost {
+            background: transparent;
+            border-color: transparent;
+            padding: 6px 10px;
+        }
+        .btn-ghost:hover {
+            background: var(--bg-hover);
+        }
+        .btn-sm {
+            padding: 4px 10px;
+            font-size: 0.75rem;
+        }
+        .btn-icon {
+            padding: 6px;
+            font-size: 1.1rem;
+            line-height: 1;
+        }
+        .btn-danger {
+            color: var(--red);
+            border-color: rgba(239, 68, 68, 0.3);
+        }
+        .btn-danger:hover {
+            background: rgba(239, 68, 68, 0.15);
+            color: var(--red);
+        }
+
+        /* Content Grid */
+        .content-grid {
+            flex: 1;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0;
+            overflow: hidden;
+        }
+
+        /* Left Panel — Prompt Builder */
+        .panel-left {
+            display: flex;
+            flex-direction: column;
+            border-right: 1px solid var(--border);
+            overflow: hidden;
+        }
+        .panel-left .panel-header {
+            padding: 12px 20px;
+            border-bottom: 1px solid var(--border);
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-shrink: 0;
+        }
+        .panel-left .panel-body {
+            flex: 1;
+            overflow-y: auto;
+            padding: 16px 20px;
+        }
+
+        .prompt-section {
+            margin-bottom: 18px;
+        }
+        .prompt-section label {
+            display: block;
+            font-size: 0.78rem;
+            font-weight: 500;
+            color: var(--text-secondary);
+            margin-bottom: 6px;
+        }
+        .prompt-section textarea {
+            width: 100%;
+            min-height: 80px;
+            padding: 10px 12px;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-xs);
+            color: var(--text-primary);
+            font-size: 0.85rem;
+            font-family: var(--font);
+            resize: vertical;
+            outline: none;
+            transition: border var(--transition);
+        }
+        .prompt-section textarea:focus {
+            border-color: var(--accent);
+        }
+        .prompt-section textarea.code-area {
+            font-family: 'SF Mono', 'Fira Code', monospace;
+            font-size: 0.8rem;
+            min-height: 100px;
+        }
+        .prompt-section .helper {
+            font-size: 0.7rem;
+            color: var(--text-muted);
+            margin-top: 4px;
+        }
+
+        .key-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-top: 6px;
+        }
+        .key-tag {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 4px 10px;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            font-size: 0.72rem;
+            color: var(--text-secondary);
+            cursor: pointer;
+            transition: all var(--transition);
+        }
+        .key-tag:hover {
+            border-color: var(--accent);
+            color: var(--accent-hover);
+        }
+        .key-tag .tag-icon {
+            font-size: 0.8rem;
+        }
+
+        /* Right Panel — Preview */
+        .panel-right {
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            background: var(--bg-primary);
+        }
+        .panel-right .panel-header {
+            padding: 12px 20px;
+            border-bottom: 1px solid var(--border);
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-shrink: 0;
+            background: var(--bg-secondary);
+        }
+        .panel-right .panel-body {
+            flex: 1;
+            position: relative;
+            overflow: hidden;
+            background: #fff;
+        }
+        .panel-right .panel-body iframe {
+            width: 100%;
+            height: 100%;
+            border: none;
+        }
+        .panel-right .placeholder {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: var(--text-muted);
+            background: var(--bg-primary);
+            gap: 12px;
+        }
+        .panel-right .placeholder .big-icon {
+            font-size: 3rem;
+            opacity: 0.3;
+        }
+        .panel-right .placeholder p {
+            font-size: 0.9rem;
+            max-width: 280px;
+            text-align: center;
+            line-height: 1.5;
+        }
+
+        /* Loading overlay */
+        .loading-overlay {
+            position: absolute;
+            inset: 0;
+            background: rgba(11, 14, 20, 0.85);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 16px;
+            z-index: 20;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+        }
+        .loading-overlay.active {
+            opacity: 1;
+            pointer-events: all;
+        }
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border: 3px solid var(--border);
+            border-top-color: var(--accent);
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+        .loading-overlay .load-text {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+        }
+        .loading-overlay .load-sub {
+            font-size: 0.7rem;
+            color: var(--text-muted);
+        }
+
+        /* Output panel at bottom */
+        .output-bar {
+            display: none;
+            align-items: center;
+            justify-content: space-between;
+            padding: 8px 20px;
+            background: var(--bg-secondary);
+            border-top: 1px solid var(--border);
+            flex-shrink: 0;
+            font-size: 0.78rem;
+            color: var(--text-muted);
+        }
+        .output-bar.show {
+            display: flex;
+        }
+        .output-bar .actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        /* ===== Settings Modal ===== */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.6);
+            z-index: 100;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            backdrop-filter: blur(4px);
+        }
+        .modal-overlay.active {
+            display: flex;
+        }
+        .modal {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            width: 90%;
+            max-width: 800px;
+            max-height: 85vh;
+            display: flex;
+            flex-direction: column;
+            box-shadow: var(--shadow);
+        }
+        .modal-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 18px 24px;
+            border-bottom: 1px solid var(--border);
+        }
+        .modal-header h2 {
+            font-size: 1.1rem;
+            font-weight: 600;
+        }
+        .modal-body {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px 24px;
+        }
+        .modal-footer {
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 10px;
+            padding: 14px 24px;
+            border-top: 1px solid var(--border);
+        }
+
+        /* Provider Cards */
+        .provider-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            padding: 16px;
+            margin-bottom: 12px;
+            transition: border-color var(--transition);
+        }
+        .provider-card:hover {
+            border-color: var(--text-muted);
+        }
+        .provider-card.active-provider {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 1px var(--accent);
+        }
+        .provider-card-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 12px;
+        }
+        .provider-card-header .provider-info {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .provider-card-header .provider-icon {
+            font-size: 1.3rem;
+        }
+        .provider-card-header .provider-name {
+            font-size: 0.95rem;
+            font-weight: 600;
+        }
+        .provider-card-header .provider-type {
+            font-size: 0.7rem;
+            color: var(--text-muted);
+            margin-top: 1px;
+        }
+        .provider-card-header .provider-actions {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .provider-card-body {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+        .provider-card-body .full-width {
+            grid-column: 1 / -1;
+        }
+        .field-group {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+        .field-group label {
+            font-size: 0.72rem;
+            color: var(--text-muted);
+            font-weight: 500;
+            text-transform: uppercase;
+            letter-spacing: 0.03em;
+        }
+        .field-group input,
+        .field-group select {
+            padding: 7px 10px;
+            background: var(--bg-primary);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-xs);
+            color: var(--text-primary);
+            font-size: 0.82rem;
+            outline: none;
+            transition: border var(--transition);
+            font-family: var(--font);
+        }
+        .field-group input:focus,
+        .field-group select:focus {
+            border-color: var(--accent);
+        }
+        .field-group input::placeholder {
+            color: var(--text-muted);
+        }
+        .field-group input.mono {
+            font-family: 'SF Mono', 'Fira Code', monospace;
+            font-size: 0.78rem;
+        }
+        .field-group .field-hint {
+            font-size: 0.68rem;
+            color: var(--text-muted);
+        }
+
+        /* Toggle switch */
+        .toggle {
+            position: relative;
+            width: 40px;
+            height: 22px;
+            cursor: pointer;
+        }
+        .toggle input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+        .toggle .slider {
+            position: absolute;
+            inset: 0;
+            background: var(--border);
+            border-radius: 11px;
+            transition: background var(--transition);
+        }
+        .toggle .slider::before {
+            content: '';
+            position: absolute;
+            width: 16px;
+            height: 16px;
+            left: 3px;
+            bottom: 3px;
+            background: var(--text-primary);
+            border-radius: 50%;
+            transition: transform var(--transition);
+        }
+        .toggle input:checked + .slider {
+            background: var(--accent);
+        }
+        .toggle input:checked + .slider::before {
+            transform: translateX(18px);
+        }
+
+        /* Status dot */
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--text-muted);
+            flex-shrink: 0;
+        }
+        .status-dot.active {
+            background: var(--green);
+            box-shadow: 0 0 8px rgba(34, 197, 94, 0.4);
+        }
+        .status-dot.error {
+            background: var(--red);
+            box-shadow: 0 0 8px rgba(239, 68, 68, 0.4);
+        }
+
+        /* Custom provider section */
+        .custom-providers {
+            margin-top: 20px;
+            padding-top: 16px;
+            border-top: 1px solid var(--border);
+        }
+        .custom-providers h3 {
+            font-size: 0.85rem;
+            font-weight: 600;
+            margin-bottom: 12px;
+            color: var(--text-secondary);
+        }
+
+        /* Toast */
+        .toast {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            padding: 12px 20px;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            box-shadow: var(--shadow);
+            font-size: 0.85rem;
+            color: var(--text-primary);
+            z-index: 200;
+            transform: translateY(20px);
+            opacity: 0;
+            transition: all 0.3s ease;
+            pointer-events: none;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .toast.show {
+            transform: translateY(0);
+            opacity: 1;
+            pointer-events: all;
+        }
+        .toast.success {
+            border-color: var(--green);
+        }
+        .toast.error {
+            border-color: var(--red);
+        }
+
+        /* ===== Responsive ===== */
+        @media (max-width: 1024px) {
+            .sidebar {
+                width: 220px;
+                min-width: 220px;
+            }
+            .content-grid {
+                grid-template-columns: 1fr;
+            }
+            .panel-left {
+                border-right: none;
+                border-bottom: 1px solid var(--border);
+            }
+            .panel-right .panel-body {
+                min-height: 300px;
+            }
+            .provider-card-body {
+                grid-template-columns: 1fr;
+            }
+        }
+        @media (max-width: 768px) {
+            .sidebar {
+                display: none;
+            }
+            .topbar {
+                flex-wrap: wrap;
+                gap: 8px;
+                padding: 10px 16px;
+            }
+            .topbar-left .app-desc {
+                display: none;
+            }
+            .provider-selector {
+                flex-wrap: wrap;
+            }
+            .model-dropdown {
+                max-width: 140px;
+            }
+            .content-grid {
+                grid-template-columns: 1fr;
+            }
+            .panel-left .panel-body {
+                padding: 12px 16px;
+            }
+            .modal {
+                width: 96%;
+                max-height: 90vh;
+            }
+            .provider-card-body {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Sidebar toggle for mobile */
+        .mobile-toggle {
+            display: none;
+            background: none;
+            border: none;
+            color: var(--text-secondary);
+            font-size: 1.4rem;
+            cursor: pointer;
+            padding: 4px;
+        }
+        @media (max-width: 768px) {
+            .mobile-toggle {
+                display: inline-flex;
+            }
+            .sidebar.show-mobile {
+                display: flex;
+                position: fixed;
+                inset: 0;
+                width: 100%;
+                z-index: 50;
+                background: var(--bg-sidebar);
+            }
+        }
+    </style>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+</head>
+<body>
+
+    <!-- ===== SIDEBAR ===== -->
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+            <span class="logo">🗝️</span>
+            <div>
+                <h1>BYOK Studio</h1>
+                <span class="sub">Bring Your Own Keys</span>
+            </div>
+        </div>
+        <div class="sidebar-search">
+            <input type="text" id="searchInput" placeholder="Search apps..." />
+        </div>
+        <nav class="sidebar-categories" id="categoryContainer">
+            <!-- Injected by JS -->
+        </nav>
+    </aside>
+
+    <!-- ===== MAIN ===== -->
+    <div class="main">
+
+        <!-- Top Bar -->
+        <header class="topbar">
+            <div class="topbar-left">
+                <button class="mobile-toggle" id="mobileToggle" aria-label="Toggle sidebar">☰</button>
+                <div>
+                    <h2 id="appTitle">Select an App</h2>
+                    <span class="app-desc" id="appDesc">Choose a template from the sidebar to get started</span>
+                </div>
+            </div>
+            <div class="topbar-right">
+                <div class="provider-selector">
+                    <select class="provider-dropdown" id="providerSelect" title="Select AI provider"></select>
+                    <select class="model-dropdown" id="modelSelect" title="Select model"></select>
+                </div>
+                <button class="btn btn-ghost btn-icon" id="settingsBtn" title="Provider settings">⚙️</button>
+                <button class="btn btn-primary" id="generateBtn">⚡ Generate</button>
+            </div>
+        </header>
+
+        <!-- Content Grid -->
+        <div class="content-grid">
+
+            <!-- LEFT: Prompt Builder -->
+            <div class="panel-left">
+                <div class="panel-header">
+                    <span>📝 Prompt Builder</span>
+                    <button class="btn btn-ghost btn-sm" id="resetPromptBtn" title="Reset to default prompt">↺ Reset</button>
+                </div>
+                <div class="panel-body" id="promptPanel">
+                    <div class="prompt-section">
+                        <label for="promptInput">Your prompt to generate the app</label>
+                        <textarea id="promptInput" class="code-area" placeholder="Describe the app you want to generate..."></textarea>
+                        <div class="helper">Be specific about features, UI, and which API keys are needed.</div>
+                    </div>
+                    <div class="prompt-section">
+                        <label>Required API Keys</label>
+                        <div class="key-tags" id="keyTagsContainer">
+                            <!-- Injected by JS -->
+                        </div>
+                        <div class="helper">The generated app will prompt users for these keys.</div>
+                    </div>
+                    <div class="prompt-section">
+                        <label for="extraInstructions">Extra instructions (optional)</label>
+                        <textarea id="extraInstructions" placeholder="e.g. Use a dark theme, add responsive layout, include error handling..." rows="3"></textarea>
+                    </div>
+                </div>
+            </div>
+
+            <!-- RIGHT: Preview -->
+            <div class="panel-right">
+                <div class="panel-header">
+                    <span>🖥️ Live Preview</span>
+                    <div style="display:flex;gap:6px;">
+                        <button class="btn btn-ghost btn-sm" id="copyCodeBtn" title="Copy generated code">📋 Copy</button>
+                        <button class="btn btn-ghost btn-sm" id="downloadBtn" title="Download as HTML">⬇ Download</button>
+                    </div>
+                </div>
+                <div class="panel-body" id="previewPanel">
+                    <div class="placeholder" id="placeholder">
+                        <div class="big-icon">🚀</div>
+                        <p>Select an app template from the sidebar, customize the prompt, and click <strong>Generate</strong>.</p>
+                    </div>
+                    <iframe id="previewFrame" sandbox="allow-scripts allow-same-origin" style="display:none;"></iframe>
+                    <div class="loading-overlay" id="loadingOverlay">
+                        <div class="spinner"></div>
+                        <span class="load-text">Generating your app...</span>
+                        <span class="load-sub">This may take a moment</span>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Output Bar -->
+        <div class="output-bar" id="outputBar">
+            <span id="outputStatus">✅ App generated successfully</span>
+            <div class="actions">
+                <button class="btn btn-sm" id="copyCodeBtn2">📋 Copy code</button>
+                <button class="btn btn-sm" id="downloadBtn2">⬇ Download .html</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== Settings Modal ===== -->
+    <div class="modal-overlay" id="settingsModal">
+        <div class="modal">
+            <div class="modal-header">
+                <h2>⚙️ Provider Settings</h2>
+                <button class="btn btn-ghost btn-icon" id="closeSettingsBtn">✕</button>
+            </div>
+            <div class="modal-body" id="settingsBody">
+                <!-- Injected by JS -->
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-ghost" id="addCustomProviderBtn">➕ Add Custom Provider</button>
+                <button class="btn btn-ghost" id="exportConfigBtn">📤 Export Config</button>
+                <button class="btn btn-ghost" id="importConfigBtn">📥 Import Config</button>
+                <button class="btn btn-primary" id="saveSettingsBtn">💾 Save & Close</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Hidden file input for import -->
+    <input type="file" id="importFileInput" accept=".json" style="display:none;" />
+
+    <!-- Toast -->
+    <div class="toast" id="toast"></div>
+
+    <script>
+        // ============================================================
+        // DATA — Categories & App Templates
+        // ============================================================
+
+        const CATEGORIES = [{
+            id: 'chatbots',
+            icon: '🤖',
+            name: 'AI Chatbots',
+            apps: [{
+                id: 'chat-assistant',
+                icon: '💬',
+                name: 'Chat Assistant',
+                desc: 'Multi-turn conversational AI with markdown support',
+                keys: ['OpenAI', 'Anthropic'],
+                prompt: `Create a single HTML file chat assistant app. The app must have a clean, modern UI with a chat message area, input field, and send button. It must prompt the user to enter their API key in a settings modal before chatting. Support markdown rendering in messages. Include a sidebar for conversation history. Use a dark theme with accent colors. The app should save the API key in localStorage and show a key indicator in the header.`
+            }, {
+                id: 'image-generator',
+                icon: '🎨',
+                name: 'Image Generator',
+                desc: 'Generate images from text prompts via DALL-E',
+                keys: ['OpenAI'],
+                prompt: `Create a single HTML file image generation app. The user must enter their OpenAI API key (BYOK) to use DALL-E image generation. Include a text input for the prompt, a style selector (natural, vivid, digital-art), size selector (1024x1024, 1792x1024), and a generate button. Show the generated image in a gallery below. Include download buttons for each image. Use a dark, elegant UI with loading states and error handling.`
+            }, {
+                id: 'code-reviewer',
+                icon: '🔍',
+                name: 'Code Reviewer',
+                desc: 'AI-powered code review & suggestions',
+                keys: ['OpenAI', 'Anthropic'],
+                prompt: `Create a single HTML file code review tool. Users paste code and get AI-powered review comments. Must prompt for API key. Include a code editor area (monospace, line numbers), language selector, and a review button. Display review results with line-specific comments, severity badges (warning, error, suggestion), and a summary. Use a clean, developer-friendly dark theme with syntax highlighting.`
+            }, {
+                id: 'translation-bot',
+                icon: '🌐',
+                name: 'Translation Bot',
+                desc: 'Translate text between 50+ languages',
+                keys: ['OpenAI', 'DeepL'],
+                prompt: `Build a single HTML file translation app. User provides their API key. Include source/target language dropdowns, a text input area, and a translate button. Show translated text with a copy button. Support 50+ languages with auto-detect. Include a history panel showing recent translations. Use a clean, minimal design with a light theme and smooth transitions.`
+            }]
+        }, {
+            id: 'data-analytics',
+            icon: '📊',
+            name: 'Data & Analytics',
+            apps: [{
+                id: 'sentiment-analyzer',
+                icon: '📈',
+                name: 'Sentiment Analyzer',
+                desc: 'Analyze text sentiment & emotion',
+                keys: ['OpenAI'],
+                prompt: `Create a single HTML file sentiment analysis tool. User provides API key. Include a text area for input, an analyze button, and display results with sentiment score (positive/negative/neutral), emotion breakdown (joy, sadness, anger, fear), and a confidence meter. Show a visual bar chart of emotions. Include sample texts for testing. Use a colorful, modern UI with gradient accents.`
+            }, {
+                id: 'text-summarizer',
+                icon: '📝',
+                name: 'Text Summarizer',
+                desc: 'Summarize long texts & articles',
+                keys: ['OpenAI'],
+                prompt: `Create a single HTML file text summarizer. User provides their API key. Include a text area for pasting long content, a summary length slider (short/medium/long), and a summarize button. Show the summary with key points as bullet points. Include a word count comparison (original vs summarized). Use a clean, reader-friendly design with a light background and good typography.`
+            }, {
+                id: 'data-enricher',
+                icon: '🔗',
+                name: 'Data Enricher',
+                desc: 'Enrich data with AI & external APIs',
+                keys: ['OpenAI', 'Clearbit'],
+                prompt: `Build a single HTML file data enrichment tool. User provides API keys. Input a company name or domain, and the app enriches it with description, industry, funding info, and key people. Show results in a structured card layout. Include a batch mode for multiple entries. Use a professional dark UI with data visualization elements.`
+            }, {
+                id: 'entity-extractor',
+                icon: '🏷️',
+                name: 'Entity Extractor',
+                desc: 'Extract entities from text',
+                keys: ['OpenAI'],
+                prompt: `Create a single HTML file entity extraction app. User provides API key. Input text and extract entities like people, organizations, locations, dates, and custom categories. Display results in a tagged layout with color-coded entity types. Include a confidence score for each entity. Show a summary table. Use a clean, modern UI with interactive filtering.`
+            }]
+        }, {
+            id: 'image-vision',
+            icon: '👁️',
+            name: 'Image & Vision',
+            apps: [{
+                id: 'image-describer',
+                icon: '🖼️',
+                name: 'Image Describer',
+                desc: 'Describe images using AI vision',
+                keys: ['OpenAI'],
+                prompt: `Create a single HTML file image description app. User provides API key (for vision model). Allow image upload via file picker or drag-and-drop. Show the uploaded image and generate a detailed description. Include a "describe" button, loading state, and display the description with key objects, colors, and scene details. Use a clean, minimal design with a focus on the image.`
+            }, {
+                id: 'ocr-scanner',
+                icon: '📄',
+                name: 'OCR Scanner',
+                desc: 'Extract text from images via OCR',
+                keys: ['Google Vision', 'OpenAI'],
+                prompt: `Build a single HTML file OCR app. User provides API key. Support image upload (PNG, JPG). Extract text from images and display it in an editable text area. Include a copy button and download as .txt. Show the original image alongside the extracted text. Use a clean, functional dark theme.`
+            }, {
+                id: 'face-detector',
+                icon: '😀',
+                name: 'Face Detector',
+                desc: 'Detect faces & emotions in images',
+                keys: ['Azure Face', 'OpenAI'],
+                prompt: `Create a single HTML file face detection app. User provides API key. Upload an image and detect faces with emotion analysis (happy, sad, angry, surprised, etc.). Draw bounding boxes around faces with emotion labels. Show a summary panel with count and emotion breakdown. Use a modern, playful UI with animations.`
+            }, {
+                id: 'image-upscaler',
+                icon: '🔎',
+                name: 'Image Upscaler',
+                desc: 'Upscale images with AI',
+                keys: ['Replicate', 'OpenAI'],
+                prompt: `Build a single HTML file image upscaling app. User provides API key. Upload an image, select upscale factor (2x, 4x), and generate a higher-resolution version. Show before/after comparison with a slider. Include download button for the upscaled image. Use a sleek, dark UI with smooth loading animations.`
+            }]
+        }, {
+            id: 'voice-audio',
+            icon: '🎙️',
+            name: 'Voice & Audio',
+            apps: [{
+                id: 'text-to-speech',
+                icon: '🔊',
+                name: 'Text-to-Speech',
+                desc: 'Convert text to natural speech',
+                keys: ['ElevenLabs', 'OpenAI'],
+                prompt: `Create a single HTML file TTS app. User provides API key. Input text, select a voice (multiple options), adjust speed and pitch, and generate speech. Include play/pause controls and download as MP3. Show waveform visualization. Use a modern, audio-focused dark UI with smooth controls.`
+            }, {
+                id: 'speech-to-text',
+                icon: '🎤',
+                name: 'Speech-to-Text',
+                desc: 'Transcribe audio with Whisper',
+                keys: ['OpenAI'],
+                prompt: `Build a single HTML file speech-to-text app. User provides API key. Record audio directly from microphone or upload audio files. Transcribe using Whisper API. Show the transcribed text with timestamps. Include a copy button and export as TXT/SRT. Use a clean, minimal UI with recording visualization and playback controls.`
+            }, {
+                id: 'music-generator',
+                icon: '🎵',
+                name: 'Music Generator',
+                desc: 'Generate music with AI prompts',
+                keys: ['Suno', 'Replicate'],
+                prompt: `Create a single HTML file music generation app. User provides API key. Input a music description (genre, mood, instruments), select duration, and generate audio. Show generation progress, play the result, and allow download. Include a history of generated tracks. Use a rich, creative dark UI with musical visual elements.`
+            }, {
+                id: 'voice-cloner',
+                icon: '🗣️',
+                name: 'Voice Cloner',
+                desc: 'Clone voices with AI',
+                keys: ['ElevenLabs'],
+                prompt: `Build a single HTML file voice cloning app. User provides API key. Upload a short voice sample, input text, and generate speech in the cloned voice. Include voice settings (stability, similarity). Show waveform and allow download. Use a professional dark UI with clear step-by-step flow.`
+            }]
+        }, {
+            id: 'search-research',
+            icon: '🔍',
+            name: 'Search & Research',
+            apps: [{
+                id: 'research-assistant',
+                icon: '📚',
+                name: 'Research Assistant',
+                desc: 'AI-powered research & Q&A',
+                keys: ['Perplexity', 'OpenAI'],
+                prompt: `Create a single HTML file research assistant. User provides API key. Ask questions and get researched answers with citations. Include a search input, results area with source links, and a conversation history. Show confidence scores and related questions. Use a clean, academic-style UI with a light theme.`
+            }, {
+                id: 'web-search-bot',
+                icon: '🌐',
+                name: 'Web Search Bot',
+                desc: 'Search the web via API',
+                keys: ['SerpAPI', 'OpenAI'],
+                prompt: `Build a single HTML file web search app. User provides API key. Input search queries, select search engine (Google, Bing), and view results with titles, snippets, and links. Include pagination and result count. Use a clean, search-engine-like UI with dark mode support.`
+            }, {
+                id: 'news-aggregator',
+                icon: '📰',
+                name: 'News Aggregator',
+                desc: 'Aggregate news from multiple sources',
+                keys: ['NewsAPI', 'OpenAI'],
+                prompt: `Create a single HTML file news aggregator. User provides API key. Select categories (tech, business, science, etc.), search keywords, and view news articles in a card layout. Include filtering and sorting. Show article summaries. Use a modern, magazine-style UI.`
+            }, {
+                id: 'paper-finder',
+                icon: '🎓',
+                name: 'Paper Finder',
+                desc: 'Search academic papers',
+                keys: ['Semantic Scholar', 'OpenAI'],
+                prompt: `Build a single HTML file academic paper search app. User provides API key. Search for papers by title, author, or topic. Show results with abstract, citation count, year, and PDF link. Include a reading list feature. Use a clean, scholarly UI with good typography.`
+            }]
+        }, {
+            id: 'productivity',
+            icon: '⚡',
+            name: 'Productivity',
+            apps: [{
+                id: 'email-drafter',
+                icon: '✉️',
+                name: 'Email Drafter',
+                desc: 'AI-powered email drafting',
+                keys: ['OpenAI'],
+                prompt: `Create a single HTML file email drafting app. User provides API key. Input the email topic, select tone (professional, friendly, formal), and recipient details. Generate email drafts with subject lines. Edit and copy the final version. Include templates for common scenarios. Use a clean, professional UI with a light theme.`
+            }, {
+                id: 'meeting-notes',
+                icon: '📋',
+                name: 'Meeting Notes AI',
+                desc: 'Transcribe & summarize meetings',
+                keys: ['OpenAI', 'AssemblyAI'],
+                prompt: `Build a single HTML file meeting notes app. User provides API key. Upload audio recordings or paste notes. Generate structured meeting summaries with action items, decisions, and key points. Include a calendar view. Use a professional dark UI with clear sections.`
+            }, {
+                id: 'document-qa',
+                icon: '📄',
+                name: 'Document Q&A',
+                desc: 'Ask questions about documents',
+                keys: ['OpenAI'],
+                prompt: `Create a single HTML file document Q&A app. User provides API key. Upload text documents, then ask questions about the content. Show answers with relevant excerpts highlighted. Include a document viewer and chat interface side-by-side. Use a clean, modern UI with split-pane layout.`
+            }, {
+                id: 'task-prioritizer',
+                icon: '✅',
+                name: 'Task Prioritizer',
+                desc: 'AI-powered task prioritization',
+                keys: ['OpenAI'],
+                prompt: `Build a single HTML file task prioritization app. User provides API key. Input tasks with deadlines, effort estimates, and importance. AI prioritizes them using Eisenhower matrix or custom criteria. Show a drag-and-drop priority board. Include a daily/weekly view. Use a colorful, motivational UI.`
+            }]
+        }, {
+            id: 'social-content',
+            icon: '📱',
+            name: 'Social & Content',
+            apps: [{
+                id: 'blog-generator',
+                icon: '📝',
+                name: 'Blog Post Generator',
+                desc: 'Generate blog posts with AI',
+                keys: ['OpenAI'],
+                prompt: `Create a single HTML file blog generator. User provides API key. Input a topic, select tone and length, and generate complete blog posts with headings, paragraphs, and SEO suggestions. Include a preview with formatting. Allow editing and export as HTML or Markdown. Use a clean, writer-focused UI.`
+            }, {
+                id: 'social-scheduler',
+                icon: '📅',
+                name: 'Social Scheduler',
+                desc: 'Schedule social media posts',
+                keys: ['Buffer', 'OpenAI'],
+                prompt: `Build a single HTML file social media scheduler. User provides API key. Create posts, select platforms (Twitter, LinkedIn, Instagram), schedule times, and AI-generate post variations. Show a calendar view of scheduled posts. Use a modern, colorful UI with platform-specific styling.`
+            }, {
+                id: 'video-script-writer',
+                icon: '🎬',
+                name: 'Video Script Writer',
+                desc: 'Write video scripts with AI',
+                keys: ['OpenAI'],
+                prompt: `Create a single HTML file video script writing app. User provides API key. Input video topic, target audience, duration, and tone. Generate structured scripts with scenes, dialogue, and visual cues. Include a teleprompter view. Use a clean, creative UI with a dark theme.`
+            }, {
+                id: 'meme-generator',
+                icon: '😂',
+                name: 'Meme Generator',
+                desc: 'Generate memes with AI',
+                keys: ['OpenAI', 'Imgflip'],
+                prompt: `Build a single HTML file meme generator. User provides API key. Input a concept or topic, and AI generates meme text with template suggestions. Select from popular meme templates, customize text, and download the meme. Use a fun, playful UI with bright colors.`
+            }]
+        }, {
+            id: 'developer-tools',
+            icon: '🛠️',
+            name: 'Developer Tools',
+            apps: [{
+                id: 'code-generator',
+                icon: '💻',
+                name: 'Code Generator',
+                desc: 'Generate code from natural language',
+                keys: ['OpenAI'],
+                prompt: `Create a single HTML file code generation app. User provides API key. Describe what you want to build in natural language, select language (Python, JS, TS, Go, Rust, etc.), and generate working code. Include a code viewer with syntax highlighting, copy button, and download option. Use a developer-friendly dark theme.`
+            }, {
+                id: 'regex-builder',
+                icon: '🔣',
+                name: 'Regex Builder AI',
+                desc: 'Build regex patterns with AI',
+                keys: ['OpenAI'],
+                prompt: `Build a single HTML file regex builder. User provides API key. Describe the pattern you want in plain English, and AI generates the regex. Include a test area where users can input text and see matches highlighted. Show explanation of the regex components. Use a clean, developer-focused UI.`
+            }, {
+                id: 'sql-helper',
+                icon: '🗄️',
+                name: 'SQL Query Helper',
+                desc: 'Generate SQL queries with AI',
+                keys: ['OpenAI'],
+                prompt: `Create a single HTML file SQL helper app. User provides API key. Describe the data you want to query in natural language, select database type (MySQL, PostgreSQL, SQLite), and AI generates the SQL query. Include a query editor with syntax highlighting and a results preview. Use a clean, database-themed UI.`
+            }, {
+                id: 'api-tester',
+                icon: '🔌',
+                name: 'API Tester',
+                desc: 'Test APIs with AI assistance',
+                keys: ['OpenAI'],
+                prompt: `Build a single HTML file API testing tool. User provides API key. Input API endpoints, select method (GET, POST, PUT, DELETE), add headers and body, and send requests. AI can help generate request bodies and parse responses. Show response status, headers, and body in a formatted view. Use a clean, developer-friendly UI.`
+            }]
+        }];
+
+        // ============================================================
+        // PROVIDER DEFINITIONS
+        // ============================================================
+
+        const PROVIDER_DEFS = {
+            openai: {
+                id: 'openai',
+                name: 'OpenAI',
+                icon: '🟢',
+                type: 'OpenAI-compatible',
+                defaultBaseUrl: 'https://api.openai.com/v1',
+                defaultModel: 'gpt-4o-mini',
+                models: [
+                    { id: 'gpt-4o', name: 'GPT-4o' },
+                    { id: 'gpt-4o-mini', name: 'GPT-4o Mini' },
+                    { id: 'gpt-4-turbo', name: 'GPT-4 Turbo' },
+                    { id: 'gpt-4', name: 'GPT-4' },
+                    { id: 'gpt-3.5-turbo', name: 'GPT-3.5 Turbo' },
+                    { id: 'o1-preview', name: 'o1 Preview' },
+                    { id: 'o1-mini', name: 'o1 Mini' },
+                    { id: 'o3-mini', name: 'o3 Mini' },
+                ],
+                needsKey: true,
+                keyPlaceholder: 'sk-...',
+                keyPrefix: 'sk-',
+                adapter: 'openai',
+            },
+            anthropic: {
+                id: 'anthropic',
+                name: 'Anthropic',
+                icon: '🟠',
+                type: 'Anthropic',
+                defaultBaseUrl: 'https://api.anthropic.com',
+                defaultModel: 'claude-sonnet-4-20250514',
+                models: [
+                    { id: 'claude-sonnet-4-20250514', name: 'Claude Sonnet 4' },
+                    { id: 'claude-3-5-sonnet-20241022', name: 'Claude 3.5 Sonnet' },
+                    { id: 'claude-3-5-haiku-20241022', name: 'Claude 3.5 Haiku' },
+                    { id: 'claude-3-opus-20240229', name: 'Claude 3 Opus' },
+                ],
+                needsKey: true,
+                keyPlaceholder: 'sk-ant-...',
+                keyPrefix: 'sk-ant-',
+                adapter: 'anthropic',
+            },
+            google: {
+                id: 'google',
+                name: 'Google Gemini',
+                icon: '🔵',
+                type: 'Google',
+                defaultBaseUrl: '',
+                defaultModel: 'gemini-2.0-flash',
+                models: [
+                    { id: 'gemini-2.0-flash', name: 'Gemini 2.0 Flash' },
+                    { id: 'gemini-2.0-flash-lite', name: 'Gemini 2.0 Flash Lite' },
+                    { id: 'gemini-1.5-pro', name: 'Gemini 1.5 Pro' },
+                    { id: 'gemini-1.5-flash', name: 'Gemini 1.5 Flash' },
+                ],
+                needsKey: true,
+                keyPlaceholder: 'AIza...',
+                keyPrefix: 'AIza',
+                adapter: 'google',
+            },
+            deepseek: {
+                id: 'deepseek',
+                name: 'DeepSeek',
+                icon: '🟣',
+                type: 'OpenAI-compatible',
+                defaultBaseUrl: 'https://api.deepseek.com/v1',
+                defaultModel: 'deepseek-chat',
+                models: [
+                    { id: 'deepseek-chat', name: 'DeepSeek Chat' },
+                    { id: 'deepseek-reasoner', name: 'DeepSeek Reasoner' },
+                ],
+                needsKey: true,
+                keyPlaceholder: 'sk-...',
+                keyPrefix: 'sk-',
+                adapter: 'openai',
+            },
+            groq: {
+                id: 'groq',
+                name: 'Groq',
+                icon: '⚡',
+                type: 'OpenAI-compatible',
+                defaultBaseUrl: 'https://api.groq.com/openai/v1',
+                defaultModel: 'llama-3.3-70b-versatile',
+                models: [
+                    { id: 'llama-3.3-70b-versatile', name: 'Llama 3.3 70B' },
+                    { id: 'llama-3.1-8b-instant', name: 'Llama 3.1 8B' },
+                    { id: 'mixtral-8x7b-32768', name: 'Mixtral 8x7B' },
+                    { id: 'gemma2-9b-it', name: 'Gemma 2 9B' },
+                ],
+                needsKey: true,
+                keyPlaceholder: 'gsk_...',
+                keyPrefix: 'gsk_',
+                adapter: 'openai',
+            },
+            mistral: {
+                id: 'mistral',
+                name: 'Mistral',
+                icon: '🟡',
+                type: 'OpenAI-compatible',
+                defaultBaseUrl: 'https://api.mistral.ai/v1',
+                defaultModel: 'mistral-large-latest',
+                models: [
+                    { id: 'mistral-large-latest', name: 'Mistral Large' },
+                    { id: 'mistral-medium-latest', name: 'Mistral Medium' },
+                    { id: 'mistral-small-latest', name: 'Mistral Small' },
+                    { id: 'codestral-latest', name: 'Codestral' },
+                ],
+                needsKey: true,
+                keyPlaceholder: '...',
+                keyPrefix: '',
+                adapter: 'openai',
+            },
+            ollama: {
+                id: 'ollama',
+                name: 'Ollama (Local)',
+                icon: '🦙',
+                type: 'Ollama',
+                defaultBaseUrl: 'http://localhost:11434',
+                defaultModel: 'llama3.1',
+                models: [
+                    { id: 'llama3.1', name: 'Llama 3.1' },
+                    { id: 'llama3', name: 'Llama 3' },
+                    { id: 'mistral', name: 'Mistral' },
+                    { id: 'codellama', name: 'Code Llama' },
+                    { id: 'phi3', name: 'Phi-3' },
+                    { id: 'gemma2', name: 'Gemma 2' },
+                    { id: 'qwen2', name: 'Qwen 2' },
+                    { id: 'deepseek-coder-v2', name: 'DeepSeek Coder V2' },
+                ],
+                needsKey: false,
+                keyPlaceholder: '(no key needed)',
+                keyPrefix: '',
+                adapter: 'ollama',
+            },
+            lmstudio: {
+                id: 'lmstudio',
+                name: 'LM Studio (Local)',
+                icon: '🏠',
+                type: 'OpenAI-compatible',
+                defaultBaseUrl: 'http://localhost:1234/v1',
+                defaultModel: 'local-model',
+                models: [
+                    { id: 'local-model', name: 'Local Model' },
+                ],
+                needsKey: false,
+                keyPlaceholder: '(no key needed)',
+                keyPrefix: '',
+                adapter: 'openai',
+            },
+        };
+
+        // ============================================================
+        // PROVIDER CODE SNIPPETS — injected into generation prompts
+        // ============================================================
+
+        const PROVIDER_SNIPPETS = {
+            openai: `
+// OpenAI-compatible API call (works for OpenAI, DeepSeek, Groq, Mistral, LM Studio, custom endpoints)
+async function callOpenAICompatible(apiKey, baseUrl, model, messages, maxTokens) {
+    const url = baseUrl.replace(/\\/+$/, '') + '/chat/completions';
+    const headers = { 'Content-Type': 'application/json' };
+    if (apiKey) headers['Authorization'] = 'Bearer ' + apiKey;
+    const response = await fetch(url, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ model, messages, max_tokens: maxTokens || 4096, temperature: 0.7 })
+    });
+    if (!response.ok) {
+        const err = await response.json().catch(() => ({}));
+        throw new Error(err.error?.message || 'API error: ' + response.status);
+    }
+    const data = await response.json();
+    return data.choices?.[0]?.message?.content || '';
+}`,
+            anthropic: `
+// Anthropic API call
+async function callAnthropic(apiKey, baseUrl, model, messages, maxTokens) {
+    const url = (baseUrl || 'https://api.anthropic.com').replace(/\\/+$/, '') + '/v1/messages';
+    let systemPrompt = '';
+    const filtered = messages.filter(m => {
+        if (m.role === 'system') { systemPrompt += (systemPrompt ? '\\n\\n' : '') + m.content; return false; }
+        return true;
+    });
+    const body = { model, max_tokens: maxTokens || 4096, messages: filtered, temperature: 0.7 };
+    if (systemPrompt) body.system = systemPrompt;
+    const response = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-api-key': apiKey, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
+        body: JSON.stringify(body)
+    });
+    if (!response.ok) {
+        const err = await response.json().catch(() => ({}));
+        throw new Error(err.error?.message || 'Anthropic API error: ' + response.status);
+    }
+    const data = await response.json();
+    return data.content?.[0]?.text || '';
+}`,
+            google: `
+// Google Gemini API call
+async function callGemini(apiKey, model, messages, maxTokens) {
+    const url = 'https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent?key=' + apiKey;
+    const contents = [];
+    let systemInstruction = '';
+    for (const m of messages) {
+        if (m.role === 'system') { systemInstruction += (systemInstruction ? '\\n\\n' : '') + m.content; continue; }
+        contents.push({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.content }] });
+    }
+    const body = { contents, generationConfig: { temperature: 0.7, maxOutputTokens: maxTokens || 4096 } };
+    if (systemInstruction) body.systemInstruction = { parts: [{ text: systemInstruction }] };
+    const response = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    if (!response.ok) {
+        const err = await response.json().catch(() => ({}));
+        throw new Error(err.error?.message || 'Gemini API error: ' + response.status);
+    }
+    const data = await response.json();
+    return data.candidates?.[0]?.content?.parts?.[0]?.text || '';
+}`,
+            ollama: `
+// Ollama API call (local)
+async function callOllama(baseUrl, model, messages, maxTokens) {
+    const url = (baseUrl || 'http://localhost:11434').replace(/\\/+$/, '') + '/api/chat';
+    const response = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ model, messages, stream: false, options: { temperature: 0.7, num_predict: maxTokens || 4096 } })
+    });
+    if (!response.ok) throw new Error('Ollama error: ' + response.status);
+    const data = await response.json();
+    return data.message?.content || '';
+}`,
+        };
+
+        // ============================================================
+        // STATE
+        // ============================================================
+
+        let activeCategoryId = null;
+        let activeAppId = null;
+        let generatedCode = '';
+        let isGenerating = false;
+        let providerSettings = {};
+        let customProviders = [];
+        let activeProvider = 'openai';
+
+        const categoryContainer = document.getElementById('categoryContainer');
+        const searchInput = document.getElementById('searchInput');
+        const appTitle = document.getElementById('appTitle');
+        const appDesc = document.getElementById('appDesc');
+        const promptInput = document.getElementById('promptInput');
+        const extraInstructions = document.getElementById('extraInstructions');
+        const keyTagsContainer = document.getElementById('keyTagsContainer');
+        const generateBtn = document.getElementById('generateBtn');
+        const resetPromptBtn = document.getElementById('resetPromptBtn');
+        const previewFrame = document.getElementById('previewFrame');
+        const placeholder = document.getElementById('placeholder');
+        const loadingOverlay = document.getElementById('loadingOverlay');
+        const outputBar = document.getElementById('outputBar');
+        const outputStatus = document.getElementById('outputStatus');
+        const providerSelect = document.getElementById('providerSelect');
+        const modelSelect = document.getElementById('modelSelect');
+        const settingsBtn = document.getElementById('settingsBtn');
+        const settingsModal = document.getElementById('settingsModal');
+        const settingsBody = document.getElementById('settingsBody');
+        const closeSettingsBtn = document.getElementById('closeSettingsBtn');
+        const saveSettingsBtn = document.getElementById('saveSettingsBtn');
+        const addCustomProviderBtn = document.getElementById('addCustomProviderBtn');
+        const exportConfigBtn = document.getElementById('exportConfigBtn');
+        const importConfigBtn = document.getElementById('importConfigBtn');
+        const importFileInput = document.getElementById('importFileInput');
+        const toast = document.getElementById('toast');
+        let toastTimeout = null;
+
+        // ============================================================
+        // STORAGE — Provider Settings Persistence
+        // ============================================================
+
+        function loadSettings() {
+            try {
+                const raw = localStorage.getItem('byok_studio_settings');
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    providerSettings = parsed.providers || {};
+                    activeProvider = parsed.activeProvider || 'openai';
+                    customProviders = parsed.customProviders || [];
+                }
+            } catch (e) {
+                console.error('Error loading settings:', e);
+            }
+            // Ensure defaults for built-in providers
+            for (const [id, def] of Object.entries(PROVIDER_DEFS)) {
+                if (!providerSettings[id]) {
+                    providerSettings[id] = {
+                        apiKey: '',
+                        baseUrl: def.defaultBaseUrl,
+                        model: def.defaultModel,
+                        enabled: id === 'openai',
+                    };
+                }
+            }
+        }
+
+        function saveSettings() {
+            try {
+                localStorage.setItem('byok_studio_settings', JSON.stringify({
+                    providers: providerSettings,
+                    activeProvider,
+                    customProviders,
+                }));
+            } catch (e) {
+                console.error('Error saving settings:', e);
+            }
+        }
+
+        // ============================================================
+        // API ADAPTERS
+        // ============================================================
+
+        async function callProvider(providerId, messages, maxTokens) {
+            const settings = providerSettings[providerId];
+            const def = PROVIDER_DEFS[providerId];
+            if (!settings || !def) throw new Error(`Unknown provider: ${providerId}`);
+
+            const apiKey = settings.apiKey || '';
+            const baseUrl = (settings.baseUrl || def.defaultBaseUrl).replace(/\/+$/, '');
+            const model = settings.model || def.defaultModel;
+
+            switch (def.adapter) {
+                case 'openai':
+                    return await callOpenAICompatible(apiKey, baseUrl, model, messages, maxTokens);
+                case 'anthropic':
+                    return await callAnthropicAPI(apiKey, baseUrl, model, messages, maxTokens);
+                case 'google':
+                    return await callGeminiAPI(apiKey, model, messages, maxTokens);
+                case 'ollama':
+                    return await callOllamaAPI(baseUrl, model, messages, maxTokens);
+                default:
+                    throw new Error(`Unknown adapter: ${def.adapter}`);
+            }
+        }
+
+        async function callCustomProvider(provider, messages, maxTokens) {
+            const apiKey = provider.apiKey || '';
+            const baseUrl = (provider.baseUrl || '').replace(/\/+$/, '');
+            const model = provider.model || 'default';
+            return await callOpenAICompatible(apiKey, baseUrl, model, messages, maxTokens);
+        }
+
+        // --- OpenAI-compatible adapter ---
+        async function callOpenAICompatible(apiKey, baseUrl, model, messages, maxTokens) {
+            const url = baseUrl + '/chat/completions';
+            const headers = { 'Content-Type': 'application/json' };
+            if (apiKey) headers['Authorization'] = `Bearer ${apiKey}`;
+
+            const response = await fetch(url, {
+                method: 'POST',
+                headers,
+                body: JSON.stringify({
+                    model,
+                    messages,
+                    max_tokens: maxTokens || 4096,
+                    temperature: 0.7,
+                }),
+            });
+
+            if (!response.ok) {
+                const errData = await response.text();
+                let msg = `API error (${response.status})`;
+                try { const j = JSON.parse(errData); msg = j.error?.message || msg; } catch {}
+                throw new Error(msg);
+            }
+
+            const data = await response.json();
+            return data.choices?.[0]?.message?.content || '';
+        }
+
+        // --- Anthropic adapter ---
+        async function callAnthropicAPI(apiKey, baseUrl, model, messages, maxTokens) {
+            const url = baseUrl + '/v1/messages';
+            let systemPrompt = '';
+            const filtered = messages.filter(m => {
+                if (m.role === 'system') {
+                    systemPrompt += (systemPrompt ? '\n\n' : '') + m.content;
+                    return false;
+                }
+                return true;
+            });
+
+            const body = {
+                model,
+                max_tokens: maxTokens || 4096,
+                messages: filtered,
+                temperature: 0.7,
+            };
+            if (systemPrompt) body.system = systemPrompt;
+
+            const response = await fetch(url, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'x-api-key': apiKey,
+                    'anthropic-version': '2023-06-01',
+                    'anthropic-dangerous-direct-browser-access': 'true',
+                },
+                body: JSON.stringify(body),
+            });
+
+            if (!response.ok) {
+                const errData = await response.text();
+                let msg = `Anthropic API error (${response.status})`;
+                try { const j = JSON.parse(errData); msg = j.error?.message || msg; } catch {}
+                throw new Error(msg);
+            }
+
+            const data = await response.json();
+            return data.content?.[0]?.text || '';
+        }
+
+        // --- Google Gemini adapter ---
+        async function callGeminiAPI(apiKey, model, messages, maxTokens) {
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
+
+            const contents = [];
+            let systemInstruction = '';
+            for (const m of messages) {
+                if (m.role === 'system') {
+                    systemInstruction += (systemInstruction ? '\n\n' : '') + m.content;
+                    continue;
+                }
+                contents.push({
+                    role: m.role === 'assistant' ? 'model' : 'user',
+                    parts: [{ text: m.content }],
+                });
+            }
+
+            const body = {
+                contents,
+                generationConfig: {
+                    temperature: 0.7,
+                    maxOutputTokens: maxTokens || 4096,
+                },
+            };
+            if (systemInstruction) body.systemInstruction = { parts: [{ text: systemInstruction }] };
+
+            const response = await fetch(url, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(body),
+            });
+
+            if (!response.ok) {
+                const errData = await response.text();
+                let msg = `Gemini API error (${response.status})`;
+                try { const j = JSON.parse(errData); msg = j.error?.message || msg; } catch {}
+                throw new Error(msg);
+            }
+
+            const data = await response.json();
+            return data.candidates?.[0]?.content?.parts?.[0]?.text || '';
+        }
+
+        // --- Ollama adapter ---
+        async function callOllamaAPI(baseUrl, model, messages, maxTokens) {
+            const url = baseUrl.replace(/\/+$/, '') + '/api/chat';
+
+            const response = await fetch(url, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    model,
+                    messages,
+                    stream: false,
+                    options: {
+                        temperature: 0.7,
+                        num_predict: maxTokens || 4096,
+                    },
+                }),
+            });
+
+            if (!response.ok) {
+                throw new Error(`Ollama error: ${response.status}. Is Ollama running at ${baseUrl}?`);
+            }
+
+            const data = await response.json();
+            return data.message?.content || '';
+        }
+
+        // --- Test connection ---
+        async function testConnection(providerId) {
+            const settings = providerSettings[providerId];
+            const def = PROVIDER_DEFS[providerId];
+            try {
+                const result = await callProvider(providerId, [
+                    { role: 'user', content: 'Say "Connection successful!" and nothing else.' }
+                ], 20);
+                return { success: true, message: result.trim().substring(0, 100) };
+            } catch (e) {
+                return { success: false, message: e.message };
+            }
+        }
+
+        // --- Fetch models for a provider ---
+        async function fetchModels(providerId) {
+            const settings = providerSettings[providerId];
+            const def = PROVIDER_DEFS[providerId];
+            if (!settings || !def) return def?.models || [];
+
+            if (def.adapter === 'ollama') {
+                try {
+                    const baseUrl = (settings.baseUrl || def.defaultBaseUrl).replace(/\/+$/, '');
+                    const resp = await fetch(baseUrl + '/api/tags');
+                    if (resp.ok) {
+                        const data = await resp.json();
+                        if (data.models?.length) {
+                            return data.models.map(m => ({ id: m.name, name: m.name }));
+                        }
+                    }
+                } catch {}
+                return def.models;
+            }
+
+            if (def.adapter === 'openai' && settings.apiKey) {
+                try {
+                    const baseUrl = (settings.baseUrl || def.defaultBaseUrl).replace(/\/+$/, '');
+                    const headers = { 'Content-Type': 'application/json' };
+                    if (settings.apiKey) headers['Authorization'] = `Bearer ${settings.apiKey}`;
+                    const resp = await fetch(baseUrl + '/models', { headers });
+                    if (resp.ok) {
+                        const data = await resp.json();
+                        if (data.data?.length) {
+                            return data.data.map(m => ({ id: m.id, name: m.id })).sort((a, b) => a.name.localeCompare(b.name));
+                        }
+                    }
+                } catch {}
+                return def.models;
+            }
+
+            return def.models;
+        }
+
+        // ============================================================
+        // RENDER SIDEBAR
+        // ============================================================
+
+        function renderSidebar(filter = '') {
+            categoryContainer.innerHTML = '';
+            const lowerFilter = filter.toLowerCase().trim();
+
+            CATEGORIES.forEach(cat => {
+                const apps = cat.apps.filter(a =>
+                    a.name.toLowerCase().includes(lowerFilter) ||
+                    a.desc.toLowerCase().includes(lowerFilter)
+                );
+                if (lowerFilter && apps.length === 0) return;
+
+                const group = document.createElement('div');
+                group.className = 'category-group';
+
+                const header = document.createElement('div');
+                header.className = 'category-header';
+                header.dataset.catId = cat.id;
+                const isOpen = !lowerFilter && (activeCategoryId === cat.id || !activeCategoryId);
+                header.innerHTML = `
+                    <span>${cat.icon} ${cat.name}</span>
+                    <span class="arrow ${isOpen ? 'open' : ''}">▶</span>
+                `;
+                header.addEventListener('click', () => {
+                    const appsDiv = group.querySelector('.category-apps');
+                    const arrow = header.querySelector('.arrow');
+                    appsDiv.classList.toggle('open');
+                    arrow.classList.toggle('open');
+                });
+
+                const appsDiv = document.createElement('div');
+                appsDiv.className = `category-apps ${isOpen ? 'open' : ''}`;
+
+                (lowerFilter ? apps : cat.apps).forEach(app => {
+                    const item = document.createElement('div');
+                    item.className = `app-item ${activeAppId === app.id ? 'active' : ''}`;
+                    item.dataset.appId = app.id;
+                    item.dataset.catId = cat.id;
+                    item.innerHTML = `
+                        <span class="app-icon">${app.icon}</span>
+                        <span class="app-label">${app.name}</span>
+                        <span class="badge-keys">${app.keys.length}</span>
+                    `;
+                    item.addEventListener('click', () => selectApp(cat.id, app.id));
+                    appsDiv.appendChild(item);
+                });
+
+                group.appendChild(header);
+                group.appendChild(appsDiv);
+                categoryContainer.appendChild(group);
+            });
+        }
+
+        // ============================================================
+        // SELECT APP
+        // ============================================================
+
+        function selectApp(catId, appId) {
+            activeCategoryId = catId;
+            activeAppId = appId;
+
+            // Update sidebar
+            document.querySelectorAll('.app-item').forEach(el => el.classList.remove('active'));
+            const activeEl = document.querySelector(`.app-item[data-app-id="${appId}"]`);
+            if (activeEl) activeEl.classList.add('active');
+
+            // Find data
+            const cat = CATEGORIES.find(c => c.id === catId);
+            const app = cat?.apps.find(a => a.id === appId);
+            if (!app) return;
+
+            // Update header
+            appTitle.textContent = `${app.icon} ${app.name}`;
+            appDesc.textContent = app.desc;
+
+            // Update keys
+            keyTagsContainer.innerHTML = app.keys.map(k =>
+                `<span class="key-tag"><span class="tag-icon">🔑</span> ${k}</span>`
+            ).join('');
+
+            // Update prompt
+            promptInput.value = app.prompt;
+
+            // Clear preview
+            previewFrame.style.display = 'none';
+            placeholder.style.display = 'flex';
+            outputBar.classList.remove('show');
+            generatedCode = '';
+
+            // Close mobile sidebar
+            document.getElementById('sidebar').classList.remove('show-mobile');
+        }
+
+        // ============================================================
+        // PROVIDER SELECTOR
+        // ============================================================
+
+        function renderProviderSelector() {
+            // Provider dropdown
+            providerSelect.innerHTML = '';
+
+            // Built-in providers
+            for (const [id, def] of Object.entries(PROVIDER_DEFS)) {
+                const settings = providerSettings[id];
+                if (settings?.enabled || id === activeProvider) {
+                    const opt = document.createElement('option');
+                    opt.value = id;
+                    opt.textContent = `${def.icon} ${def.name}`;
+                    providerSelect.appendChild(opt);
+                }
+            }
+
+            // Custom providers
+            customProviders.forEach((cp, i) => {
+                if (cp.enabled) {
+                    const opt = document.createElement('option');
+                    opt.value = `custom_${i}`;
+                    opt.textContent = `🔧 ${cp.name}`;
+                    providerSelect.appendChild(opt);
+                }
+            });
+
+            // Ensure active provider is selected
+            providerSelect.value = activeProvider;
+            if (!providerSelect.value && providerSelect.options.length > 0) {
+                providerSelect.value = providerSelect.options[0].value;
+                activeProvider = providerSelect.value;
+            }
+
+            updateModelSelector();
+        }
+
+        function updateModelSelector() {
+            const selectedId = providerSelect.value;
+            modelSelect.innerHTML = '';
+
+            let models = [];
+            let def = null;
+
+            if (selectedId.startsWith('custom_')) {
+                const idx = parseInt(selectedId.replace('custom_', ''));
+                const cp = customProviders[idx];
+                if (cp) {
+                    models = [{ id: cp.model || 'default', name: cp.model || 'Custom Model' }];
+                }
+            } else {
+                def = PROVIDER_DEFS[selectedId];
+                if (def) {
+                    models = def.models;
+                    // If user has a custom model saved, add it
+                    const settings = providerSettings[selectedId];
+                    if (settings?.model && !models.find(m => m.id === settings.model)) {
+                        models = [{ id: settings.model, name: settings.model }, ...models];
+                    }
+                }
+            }
+
+            models.forEach(m => {
+                const opt = document.createElement('option');
+                opt.value = m.id;
+                opt.textContent = m.name;
+                modelSelect.appendChild(opt);
+            });
+
+            // Set saved model
+            if (!selectedId.startsWith('custom_')) {
+                const settings = providerSettings[selectedId];
+                if (settings?.model) {
+                    modelSelect.value = settings.model;
+                }
+            }
+        }
+
+        // ============================================================
+        // SETTINGS MODAL
+        // ============================================================
+
+        function renderSettingsModal() {
+            settingsBody.innerHTML = '';
+
+            // Built-in providers
+            for (const [id, def] of Object.entries(PROVIDER_DEFS)) {
+                const settings = providerSettings[id] || { apiKey: '', baseUrl: def.defaultBaseUrl, model: def.defaultModel, enabled: id === 'openai' };
+                providerSettings[id] = settings;
+
+                const card = document.createElement('div');
+                card.className = `provider-card ${activeProvider === id ? 'active-provider' : ''}`;
+                card.innerHTML = `
+                    <div class="provider-card-header">
+                        <div class="provider-info">
+                            <span class="provider-icon">${def.icon}</span>
+                            <div>
+                                <div class="provider-name">${def.name}</div>
+                                <div class="provider-type">${def.type}</div>
+                            </div>
+                        </div>
+                        <div class="provider-actions">
+                            <label class="toggle" title="Enable/Disable">
+                                <input type="checkbox" data-provider="${id}" data-field="enabled" ${settings.enabled ? 'checked' : ''} />
+                                <span class="slider"></span>
+                            </label>
+                            <button class="btn btn-ghost btn-sm test-btn" data-provider="${id}" title="Test connection">🔌 Test</button>
+                            <button class="btn btn-ghost btn-sm use-btn" data-provider="${id}" title="Use this provider">⚡ Use</button>
+                        </div>
+                    </div>
+                    <div class="provider-card-body">
+                        ${def.needsKey ? `
+                        <div class="field-group">
+                            <label>API Key</label>
+                            <input type="password" class="mono" data-provider="${id}" data-field="apiKey" value="${settings.apiKey}" placeholder="${def.keyPlaceholder}" />
+                            <span class="field-hint">${def.keyPrefix ? `Starts with ${def.keyPrefix}` : 'Enter your API key'}</span>
+                        </div>
+                        ` : `
+                        <div class="field-group">
+                            <label>API Key</label>
+                            <input type="text" class="mono" data-provider="${id}" data-field="apiKey" value="" placeholder="(no key needed)" disabled />
+                            <span class="field-hint">Local provider — no key required</span>
+                        </div>
+                        `}
+                        <div class="field-group">
+                            <label>Base URL</label>
+                            <input type="text" data-provider="${id}" data-field="baseUrl" value="${settings.baseUrl}" placeholder="${def.defaultBaseUrl}" />
+                            <span class="field-hint">${def.adapter === 'ollama' ? 'Ollama server address' : def.adapter === 'openai' && !def.needsKey ? 'Local server address' : 'API endpoint URL'}</span>
+                        </div>
+                        <div class="field-group full-width">
+                            <label>Model</label>
+                            <div style="display:flex;gap:6px;">
+                                <select data-provider="${id}" data-field="model" style="flex:1;">
+                                    ${def.models.map(m => `<option value="${m.id}" ${settings.model === m.id ? 'selected' : ''}>${m.name}</option>`).join('')}
+                                </select>
+                                <button class="btn btn-ghost btn-sm refresh-models-btn" data-provider="${id}" title="Refresh models list">🔄</button>
+                            </div>
+                            <span class="field-hint">Select model or type a custom model ID</span>
+                        </div>
+                    </div>
+                `;
+                settingsBody.appendChild(card);
+            }
+
+            // Custom providers
+            if (customProviders.length > 0) {
+                const section = document.createElement('div');
+                section.className = 'custom-providers';
+                section.innerHTML = '<h3>🔧 Custom Providers</h3>';
+                customProviders.forEach((cp, i) => {
+                    const card = document.createElement('div');
+                    card.className = `provider-card ${activeProvider === `custom_${i}` ? 'active-provider' : ''}`;
+                    card.innerHTML = `
+                        <div class="provider-card-header">
+                            <div class="provider-info">
+                                <span class="provider-icon">🔧</span>
+                                <div>
+                                    <div class="provider-name">${cp.name}</div>
+                                    <div class="provider-type">OpenAI-compatible</div>
+                                </div>
+                            </div>
+                            <div class="provider-actions">
+                                <label class="toggle" title="Enable/Disable">
+                                    <input type="checkbox" data-custom="${i}" data-field="enabled" ${cp.enabled ? 'checked' : ''} />
+                                    <span class="slider"></span>
+                                </label>
+                                <button class="btn btn-ghost btn-sm test-btn" data-custom="${i}" title="Test connection">🔌 Test</button>
+                                <button class="btn btn-ghost btn-sm use-btn" data-custom="${i}" title="Use this provider">⚡ Use</button>
+                                <button class="btn btn-danger btn-sm delete-custom-btn" data-custom="${i}" title="Remove provider">🗑️</button>
+                            </div>
+                        </div>
+                        <div class="provider-card-body">
+                            <div class="field-group">
+                                <label>Name</label>
+                                <input type="text" data-custom="${i}" data-field="name" value="${cp.name}" placeholder="My Provider" />
+                            </div>
+                            <div class="field-group">
+                                <label>API Key</label>
+                                <input type="password" class="mono" data-custom="${i}" data-field="apiKey" value="${cp.apiKey}" placeholder="sk-..." />
+                            </div>
+                            <div class="field-group">
+                                <label>Base URL</label>
+                                <input type="text" data-custom="${i}" data-field="baseUrl" value="${cp.baseUrl}" placeholder="https://api.example.com/v1" />
+                                <span class="field-hint">Must be OpenAI-compatible endpoint</span>
+                            </div>
+                            <div class="field-group">
+                                <label>Model</label>
+                                <input type="text" data-custom="${i}" data-field="model" value="${cp.model}" placeholder="model-name" />
+                            </div>
+                        </div>
+                    `;
+                    section.appendChild(card);
+                });
+                settingsBody.appendChild(section);
+            }
+
+            // Bind events
+            bindSettingsEvents();
+        }
+
+        function bindSettingsEvents() {
+            // Toggle & input changes for built-in providers
+            settingsBody.querySelectorAll('input[data-provider], select[data-provider]').forEach(el => {
+                const event = el.type === 'checkbox' ? 'change' : 'input';
+                el.addEventListener(event, () => {
+                    const providerId = el.dataset.provider;
+                    const field = el.dataset.field;
+                    const value = el.type === 'checkbox' ? el.checked : el.value;
+                    if (providerSettings[providerId]) {
+                        providerSettings[providerId][field] = value;
+                    }
+                });
+            });
+
+            // Toggle & input changes for custom providers
+            settingsBody.querySelectorAll('input[data-custom], select[data-custom]').forEach(el => {
+                const event = el.type === 'checkbox' ? 'change' : 'input';
+                el.addEventListener(event, () => {
+                    const idx = parseInt(el.dataset.custom);
+                    const field = el.dataset.field;
+                    const value = el.type === 'checkbox' ? el.checked : el.value;
+                    if (customProviders[idx]) {
+                        customProviders[idx][field] = value;
+                    }
+                });
+            });
+
+            // Test buttons
+            settingsBody.querySelectorAll('.test-btn').forEach(btn => {
+                btn.addEventListener('click', async () => {
+                    const originalText = btn.textContent;
+                    btn.textContent = '⏳ Testing...';
+                    btn.disabled = true;
+
+                    let providerId = btn.dataset.provider;
+                    let result;
+
+                    if (providerId) {
+                        result = await testConnection(providerId);
+                    } else {
+                        const idx = parseInt(btn.dataset.custom);
+                        const cp = customProviders[idx];
+                        try {
+                            await callCustomProvider(cp, [
+                                { role: 'user', content: 'Say "Connection successful!" and nothing else.' }
+                            ], 20);
+                            result = { success: true, message: 'Connection successful!' };
+                        } catch (e) {
+                            result = { success: false, message: e.message };
+                        }
+                    }
+
+                    btn.textContent = result.success ? '✅ OK' : '❌ Fail';
+                    btn.disabled = false;
+                    showToast(result.success ? `✅ ${result.message}` : `❌ ${result.message}`, result.success ? 'success' : 'error');
+
+                    setTimeout(() => { btn.textContent = originalText; }, 3000);
+                });
+            });
+
+            // Use buttons
+            settingsBody.querySelectorAll('.use-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const providerId = btn.dataset.provider;
+                    const customIdx = btn.dataset.custom;
+
+                    if (providerId) {
+                        activeProvider = providerId;
+                        // Enable it
+                        if (providerSettings[providerId]) {
+                            providerSettings[providerId].enabled = true;
+                        }
+                    } else if (customIdx !== undefined) {
+                        activeProvider = `custom_${customIdx}`;
+                        customProviders[parseInt(customIdx)].enabled = true;
+                    }
+
+                    renderProviderSelector();
+                    renderSettingsModal();
+                    showToast(`⚡ Switched to ${getActiveProviderName()}`, 'success');
+                });
+            });
+
+            // Refresh models buttons
+            settingsBody.querySelectorAll('.refresh-models-btn').forEach(btn => {
+                btn.addEventListener('click', async () => {
+                    const providerId = btn.dataset.provider;
+                    btn.textContent = '⏳';
+                    btn.disabled = true;
+
+                    const models = await fetchModels(providerId);
+                    if (models.length > 0) {
+                        const select = btn.parentElement.querySelector('select');
+                        const currentVal = select.value;
+                        select.innerHTML = models.map(m => `<option value="${m.id}">${m.name}</option>`).join('');
+                        // Try to restore selection
+                        if (models.find(m => m.id === currentVal)) {
+                            select.value = currentVal;
+                        }
+                        showToast(`🔄 Found ${models.length} models`, 'success');
+                    } else {
+                        showToast('⚠️ Could not fetch models', 'error');
+                    }
+
+                    btn.textContent = '🔄';
+                    btn.disabled = false;
+                });
+            });
+
+            // Delete custom provider buttons
+            settingsBody.querySelectorAll('.delete-custom-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const idx = parseInt(btn.dataset.custom);
+                    customProviders.splice(idx, 1);
+                    // Fix active provider reference
+                    if (activeProvider === `custom_${idx}`) {
+                        activeProvider = 'openai';
+                    }
+                    renderSettingsModal();
+                    renderProviderSelector();
+                    showToast('🗑️ Custom provider removed', 'info');
+                });
+            });
+        }
+
+        function getActiveProviderName() {
+            if (activeProvider.startsWith('custom_')) {
+                const idx = parseInt(activeProvider.replace('custom_', ''));
+                return customProviders[idx]?.name || 'Custom';
+            }
+            return PROVIDER_DEFS[activeProvider]?.name || activeProvider;
+        }
+
+        function getActiveProviderDef() {
+            if (activeProvider.startsWith('custom_')) {
+                const idx = parseInt(activeProvider.replace('custom_', ''));
+                return customProviders[idx] || null;
+            }
+            return PROVIDER_DEFS[activeProvider] || null;
+        }
+
+        // ============================================================
+        // GENERATE
+        // ============================================================
+
+        async function generateApp() {
+            // Validate provider config
+            if (activeProvider.startsWith('custom_')) {
+                const idx = parseInt(activeProvider.replace('custom_', ''));
+                const cp = customProviders[idx];
+                if (!cp || !cp.baseUrl) {
+                    showToast('Please configure the custom provider (base URL required)', 'error');
+                    return;
+                }
+            } else {
+                const def = PROVIDER_DEFS[activeProvider];
+                const settings = providerSettings[activeProvider];
+                if (!def || !settings) {
+                    showToast('Please select a provider first', 'error');
+                    return;
+                }
+                if (def.needsKey && !settings.apiKey) {
+                    showToast(`Please enter your ${def.name} API key in Settings`, 'error');
+                    return;
+                }
+            }
+
+            if (!activeAppId) {
+                showToast('Please select an app template first', 'error');
+                return;
+            }
+
+            const cat = CATEGORIES.find(c => c.id === activeCategoryId);
+            const app = cat?.apps.find(a => a.id === activeAppId);
+            if (!app) return;
+
+            const prompt = promptInput.value.trim();
+            if (!prompt) {
+                showToast('Please enter a prompt', 'error');
+                return;
+            }
+
+            const extra = extraInstructions.value.trim();
+
+            // Build provider code snippets for the generated app
+            const appKeys = app.keys;
+            let providerCodeForPrompt = '';
+            for (const keyName of appKeys) {
+                const keyLower = keyName.toLowerCase();
+                // Find matching snippet
+                if (keyLower.includes('openai')) {
+                    providerCodeForPrompt += '\n' + PROVIDER_SNIPPETS.openai;
+                } else if (keyLower.includes('anthropic') || keyLower.includes('claude')) {
+                    providerCodeForPrompt += '\n' + PROVIDER_SNIPPETS.anthropic;
+                } else if (keyLower.includes('google') || keyLower.includes('gemini')) {
+                    providerCodeForPrompt += '\n' + PROVIDER_SNIPPETS.google;
+                } else if (keyLower.includes('ollama')) {
+                    providerCodeForPrompt += '\n' + PROVIDER_SNIPPETS.ollama;
+                } else if (keyLower.includes('deepl') || keyLower.includes('serp') || keyLower.includes('news') || keyLower.includes('semantic') || keyLower.includes('buffer') || keyLower.includes('imgflip') || keyLower.includes('elevenlabs') || keyLower.includes('assembly') || keyLower.includes('suno') || keyLower.includes('replicate') || keyLower.includes('clearbit') || keyLower.includes('azure')) {
+                    // For specialty APIs, include OpenAI-compatible as fallback
+                    providerCodeForPrompt += '\n' + PROVIDER_SNIPPETS.openai;
+                }
+            }
+            // If no specific snippets matched, include OpenAI-compatible as default
+            if (!providerCodeForPrompt) {
+                providerCodeForPrompt = PROVIDER_SNIPPETS.openai;
+            }
+
+            const fullPrompt = `You are an expert web developer. Generate a complete, self-contained single HTML file application based on the following specification.
+
+${prompt}
+
+${extra ? `Additional requirements: ${extra}` : ''}
+
+IMPORTANT REQUIREMENTS:
+1. The app MUST be a single, self-contained HTML file with embedded CSS and JavaScript.
+2. The app MUST include a "Bring Your Own Key" (BYOK) flow — prompt the user to enter their API key(s) before using the service.
+3. The app MUST validate the API key format before submission.
+4. Store the API key in localStorage so the user doesn't have to re-enter it.
+5. Include a settings button/icon to allow changing the API key later.
+6. Show a clear indicator when the API key is set and valid.
+7. Handle errors gracefully (invalid key, network errors, rate limits).
+8. Make the UI beautiful, modern, and responsive.
+9. Use proper HTML semantics and accessibility.
+10. The app must work offline once loaded (no external dependencies except CDN fonts/icons if needed).
+11. Include a "Powered by BYOK" badge in the footer.
+
+Required API keys for this app: ${app.keys.join(', ')}.
+
+Here are JavaScript code snippets for calling the required APIs — use these patterns in the generated app:
+${providerCodeForPrompt}
+
+Return ONLY the complete HTML code, no explanation or markdown formatting. The code should start with <!DOCTYPE html> and end with </html>.`;
+
+            // Show loading
+            loadingOverlay.classList.add('active');
+            generateBtn.disabled = true;
+            generateBtn.textContent = '⏳ Generating...';
+            isGenerating = true;
+
+            try {
+                const messages = [
+                    { role: 'system', content: 'You are an expert web developer who generates complete, production-ready single HTML file applications. You always return ONLY valid HTML code, no markdown, no explanation.' },
+                    { role: 'user', content: fullPrompt },
+                ];
+
+                let code;
+                if (activeProvider.startsWith('custom_')) {
+                    const idx = parseInt(activeProvider.replace('custom_', ''));
+                    const cp = customProviders[idx];
+                    code = await callCustomProvider(cp, messages);
+                } else {
+                    code = await callProvider(activeProvider, messages);
+                }
+
+                // Clean code — remove markdown fences if present
+                code = code.replace(/^```html?\n?/i, '').replace(/```\s*$/i, '');
+                code = code.trim();
+
+                if (!code.startsWith('<!DOCTYPE html') && !code.startsWith('<html')) {
+                    code = '<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="UTF-8">\n<meta name="viewport" content="width=device-width, initial-scale=1.0">\n<title>BYOK App</title>\n</head>\n<body>\n' + code + '\n</body>\n</html>';
+                }
+
+                generatedCode = code;
+
+                // Show in iframe
+                previewFrame.style.display = 'block';
+                placeholder.style.display = 'none';
+                const blob = new Blob([code], { type: 'text/html' });
+                const url = URL.createObjectURL(blob);
+                previewFrame.src = url;
+
+                // Show output bar
+                outputBar.classList.add('show');
+                outputStatus.textContent = `✅ "${app.name}" generated successfully`;
+
+                showToast('✅ App generated! Check the preview.', 'success');
+
+            } catch (err) {
+                showToast(`❌ ${err.message}`, 'error');
+                console.error(err);
+            } finally {
+                loadingOverlay.classList.remove('active');
+                generateBtn.disabled = false;
+                generateBtn.textContent = '⚡ Generate';
+                isGenerating = false;
+            }
+        }
+
+        // ============================================================
+        // UTILITIES
+        // ============================================================
+
+        function showToast(message, type = 'info') {
+            toast.textContent = message;
+            toast.className = `toast show ${type}`;
+            if (toastTimeout) clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toast.classList.remove('show');
+            }, 4000);
+        }
+
+        function copyCode() {
+            if (!generatedCode) {
+                showToast('Nothing to copy — generate an app first', 'error');
+                return;
+            }
+            navigator.clipboard.writeText(generatedCode).then(() => {
+                showToast('📋 Code copied to clipboard!', 'success');
+            }).catch(() => {
+                const ta = document.createElement('textarea');
+                ta.value = generatedCode;
+                document.body.appendChild(ta);
+                ta.select();
+                document.execCommand('copy');
+                ta.remove();
+                showToast('📋 Code copied!', 'success');
+            });
+        }
+
+        function downloadCode() {
+            if (!generatedCode) {
+                showToast('Nothing to download — generate an app first', 'error');
+                return;
+            }
+            const cat = CATEGORIES.find(c => c.id === activeCategoryId);
+            const app = cat?.apps.find(a => a.id === activeAppId);
+            const name = app ? app.name.replace(/\s+/g, '-').toLowerCase() : 'byok-app';
+            const blob = new Blob([generatedCode], { type: 'text/html' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `${name}.html`;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            URL.revokeObjectURL(url);
+            showToast('⬇ Download started!', 'success');
+        }
+
+        // ============================================================
+        // EVENT LISTENERS
+        // ============================================================
+
+        // Generate
+        generateBtn.addEventListener('click', generateApp);
+
+        // Provider selector
+        providerSelect.addEventListener('change', () => {
+            activeProvider = providerSelect.value;
+            saveSettings();
+            updateModelSelector();
+        });
+
+        modelSelect.addEventListener('change', () => {
+            if (activeProvider.startsWith('custom_')) {
+                const idx = parseInt(activeProvider.replace('custom_', ''));
+                if (customProviders[idx]) {
+                    customProviders[idx].model = modelSelect.value;
+                }
+            } else {
+                if (providerSettings[activeProvider]) {
+                    providerSettings[activeProvider].model = modelSelect.value;
+                }
+            }
+            saveSettings();
+        });
+
+        // Settings modal
+        settingsBtn.addEventListener('click', () => {
+            renderSettingsModal();
+            settingsModal.classList.add('active');
+        });
+
+        closeSettingsBtn.addEventListener('click', () => {
+            settingsModal.classList.remove('active');
+            saveSettings();
+            renderProviderSelector();
+        });
+
+        saveSettingsBtn.addEventListener('click', () => {
+            saveSettings();
+            settingsModal.classList.remove('active');
+            renderProviderSelector();
+            showToast('💾 Settings saved!', 'success');
+        });
+
+        // Click outside modal to close
+        settingsModal.addEventListener('click', (e) => {
+            if (e.target === settingsModal) {
+                settingsModal.classList.remove('active');
+                saveSettings();
+                renderProviderSelector();
+            }
+        });
+
+        // Add custom provider
+        addCustomProviderBtn.addEventListener('click', () => {
+            customProviders.push({
+                name: 'Custom Provider',
+                apiKey: '',
+                baseUrl: 'https://',
+                model: 'default',
+                enabled: true,
+            });
+            renderSettingsModal();
+            showToast('➕ Custom provider added', 'info');
+        });
+
+        // Export config
+        exportConfigBtn.addEventListener('click', () => {
+            const config = {
+                providers: providerSettings,
+                activeProvider,
+                customProviders,
+                exportedAt: new Date().toISOString(),
+            };
+            const blob = new Blob([JSON.stringify(config, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'byok-studio-config.json';
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            URL.revokeObjectURL(url);
+            showToast('📤 Config exported!', 'success');
+        });
+
+        // Import config
+        importConfigBtn.addEventListener('click', () => {
+            importFileInput.click();
+        });
+
+        importFileInput.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (ev) => {
+                try {
+                    const config = JSON.parse(ev.target.result);
+                    if (config.providers) providerSettings = config.providers;
+                    if (config.activeProvider) activeProvider = config.activeProvider;
+                    if (config.customProviders) customProviders = config.customProviders;
+                    saveSettings();
+                    renderSettingsModal();
+                    renderProviderSelector();
+                    showToast('📥 Config imported!', 'success');
+                } catch (err) {
+                    showToast('❌ Invalid config file', 'error');
+                }
+            };
+            reader.readAsText(file);
+            importFileInput.value = '';
+        });
+
+        // Reset prompt
+        resetPromptBtn.addEventListener('click', () => {
+            if (activeAppId) {
+                const cat = CATEGORIES.find(c => c.id === activeCategoryId);
+                const app = cat?.apps.find(a => a.id === activeAppId);
+                if (app) {
+                    promptInput.value = app.prompt;
+                    showToast('↺ Prompt reset to default', 'info');
+                }
+            }
+        });
+
+        // Copy & Download (both locations)
+        document.getElementById('copyCodeBtn').addEventListener('click', copyCode);
+        document.getElementById('copyCodeBtn2').addEventListener('click', copyCode);
+        document.getElementById('downloadBtn').addEventListener('click', downloadCode);
+        document.getElementById('downloadBtn2').addEventListener('click', downloadCode);
+
+        // Search
+        searchInput.addEventListener('input', (e) => renderSidebar(e.target.value));
+
+        // Mobile toggle
+        document.getElementById('mobileToggle').addEventListener('click', () => {
+            document.getElementById('sidebar').classList.toggle('show-mobile');
+        });
+
+        // Keyboard shortcut: Ctrl+Enter to generate
+        document.addEventListener('keydown', (e) => {
+            if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+                e.preventDefault();
+                if (!generateBtn.disabled) generateApp();
+            }
+            // Escape to close modal
+            if (e.key === 'Escape') {
+                settingsModal.classList.remove('active');
+                saveSettings();
+                renderProviderSelector();
+            }
+        });
+
+        // ============================================================
+        // INIT
+        // ============================================================
+
+        loadSettings();
+        renderSidebar();
+        renderProviderSelector();
+
+        // Select first app by default
+        if (CATEGORIES.length > 0 && CATEGORIES[0].apps.length > 0) {
+            selectApp(CATEGORIES[0].id, CATEGORIES[0].apps[0].id);
+        }
+
+        console.log('🗝️ BYOK Studio loaded — ' + CATEGORIES.reduce((s, c) => s + c.apps.length, 0) + ' app templates');
+        console.log('💡 Select a template, customize the prompt, configure your provider, and click Generate!');
+        console.log('⌨️  Ctrl+Enter to generate | ⚙️ Click Settings to configure providers');
+    </script>
+</body>
+</html>
